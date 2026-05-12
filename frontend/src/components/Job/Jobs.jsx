@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState, useRef, useCallback } from "react";
-import axios from "axios";
+import axiosInstance from "../../utils/axiosInstance";
 import { Link, Navigate } from "react-router-dom";
 import { Context } from "../../main";
 import { useDebounce } from "../../hooks/useDebounce";
@@ -38,9 +38,8 @@ const Jobs = () => {
   useEffect(() => {
     const fetchMeta = async () => {
       try {
-        const res = await axios.get(
-          "http://localhost:4000/api/v1/job/meta",
-          { withCredentials: true }
+        const res = await axiosInstance.get(
+          "/job/meta"
         );
         setCategories(res.data.categories || []);
         setLocations(res.data.locations || []);
@@ -71,9 +70,8 @@ const Jobs = () => {
         params.append("page", currentPage);
         params.append("limit", 10);
 
-        const res = await axios.get(
-          `http://localhost:4000/api/v1/job/getall?${params.toString()}`,
-          { withCredentials: true }
+        const res = await axiosInstance.get(
+          `/job/getall?${params.toString()}`
         );
         setJobs(res.data.jobs || []);
         setTotalJobs(res.data.totalJobs || 0);

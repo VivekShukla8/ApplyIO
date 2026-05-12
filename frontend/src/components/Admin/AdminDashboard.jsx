@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import axiosInstance from "../../utils/axiosInstance";
 import {
   AreaChart,
   Area,
@@ -30,9 +30,8 @@ const AdminDashboard = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const { data } = await axios.get(
-          "http://localhost:4000/api/v1/admin/stats",
-          { withCredentials: true }
+        const { data } = await axiosInstance.get(
+          "/admin/stats"
         );
         setStats(data.stats);
       } catch (error) {

@@ -1,13 +1,13 @@
 import React, { useContext, useState } from "react";
 import { Context } from "../../main";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import axios from "axios";
+import axiosInstance from "../../utils/axiosInstance";
 import toast from "react-hot-toast";
 import { GiHamburgerMenu } from "react-icons/gi";
 import { AiOutlineClose } from "react-icons/ai";
 import { IoNotifications } from "react-icons/io5";
 import { RxDashboard } from "react-icons/rx";
-import { FiUsers, FiBriefcase } from "react-icons/fi";
+import { FiUsers, FiBriefcase, FiUser } from "react-icons/fi";
 import { HiOutlineHome } from "react-icons/hi";
 import { BsFileEarmarkText, BsPlusCircle, BsCollection } from "react-icons/bs";
 
@@ -36,12 +36,7 @@ const Navbar = () => {
 
   const handleLogout = async () => {
     try {
-      const response = await axios.get(
-        "http://localhost:4000/api/v1/user/logout",
-        {
-          withCredentials: true,
-        }
-      );
+      const response = await axiosInstance.get("/user/logout");
       toast.success(response.data.message);
     } catch (error) {
       toast.error(error.response?.data?.message || "Logged out.");
@@ -197,6 +192,13 @@ const Navbar = () => {
                 </div>
               )}
             </div>
+          )}
+
+          {/* Profile Avatar */}
+          {!isAdmin && (
+            <NavLink to="/profile" className="nav-profile-avatar" title="My Profile">
+              {user?.name ? user.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2) : <FiUser />}
+            </NavLink>
           )}
 
           <button className="nav-logout-btn" onClick={handleLogout}>

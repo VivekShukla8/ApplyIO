@@ -6,7 +6,7 @@ import { FaRegUser } from "react-icons/fa";
 import { RiShieldCheckLine, RiFlashlightLine } from "react-icons/ri";
 import { BsPerson } from "react-icons/bs";
 import { HiOutlineLockClosed } from "react-icons/hi";
-import axios from "axios";
+import axiosInstance from "../../utils/axiosInstance";
 import toast from "react-hot-toast";
 import { Context } from "../../main";
 
@@ -91,13 +91,9 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      const { data } = await axios.post(
-        "http://localhost:4000/api/v1/user/login",
-        { email, password, role },
-        {
-          headers: { "Content-Type": "application/json" },
-          withCredentials: true,
-        }
+      const { data } = await axiosInstance.post(
+        "/user/login",
+        { email, password, role }
       );
       toast.success(data.message);
       setEmail("");

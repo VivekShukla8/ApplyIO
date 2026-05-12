@@ -2,6 +2,46 @@ import mongoose from "mongoose";
 import validator from "validator";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+
+const sessionSchema = new mongoose.Schema(
+  {
+    sessionId: {
+      type: String,
+      required: true,
+    },
+    refreshTokenHash: {
+      type: String,
+      required: true,
+    },
+    deviceType: {
+      type: String,
+      enum: ["desktop", "mobile"],
+      required: true,
+    },
+    browser: {
+      type: String,
+      default: "Unknown Browser",
+    },
+    os: {
+      type: String,
+      default: "Unknown OS",
+    },
+    ip: {
+      type: String,
+      default: "Unknown",
+    },
+    lastActive: {
+      type: Date,
+      default: Date.now,
+    },
+    createdAt: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema({
   name: {
     type: String,
@@ -34,6 +74,10 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  sessions: {
+    type: [sessionSchema],
+    default: [],
+  },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -54,11 +98,22 @@ userSchema.methods.comparePassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
 
-//GENERATING A JWT TOKEN WHEN A USER REGISTERS OR LOGINS, IT DEPENDS ON OUR CODE THAT WHEN DO WE NEED TO GENERATE THE JWT TOKEN WHEN THE USER LOGIN OR REGISTER OR FOR BOTH. 
-userSchema.methods.getJWTToken = function () {
-  return jwt.sign({ id: this._id }, process.env.JWT_SECRET_KEY, {
-    expiresIn: process.env.JWT_EXPIRE,
-  });
+// Generate short-lived access token (15 minutes)
+userSchema.methods.getAccessToken = function (sessionId) {
+  return jwt.sign(
+    { id: this._id, sessionId },
+    process.env.ACCESS_TOKEN_SECRET,
+    { expiresIn: process.env.ACCESS_TOKEN_EXPIRE }
+  );
+};
+
+// Generate long-lived refresh token (7 days)
+userSchema.methods.getRefreshToken = function (sessionId) {
+  return jwt.sign(
+    { id: this._id, sessionId },
+    process.env.REFRESH_TOKEN_SECRET,
+    { expiresIn: process.env.REFRESH_TOKEN_EXPIRE }
+  );
 };
 
 export const User = mongoose.model("User", userSchema);

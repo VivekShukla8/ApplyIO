@@ -21,6 +21,12 @@ app.use(
   })
 );
 
+// Request Client Hints so browsers send accurate platform version (needed for Win 11 detection)
+app.use((req, res, next) => {
+  res.setHeader("Accept-CH", "Sec-CH-UA-Platform-Version");
+  next();
+});
+
 app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

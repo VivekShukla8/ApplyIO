@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import axiosInstance from "../../utils/axiosInstance";
 import toast from "react-hot-toast";
 
 const UsersManagement = () => {
@@ -19,9 +19,8 @@ const UsersManagement = () => {
       params.append("limit", 15);
       if (roleFilter) params.append("role", roleFilter);
 
-      const { data } = await axios.get(
-        `http://localhost:4000/api/v1/admin/users?${params.toString()}`,
-        { withCredentials: true }
+      const { data } = await axiosInstance.get(
+        `/admin/users?${params.toString()}`
       );
       setUsers(data.users);
       setTotalUsers(data.totalUsers);
@@ -43,10 +42,9 @@ const UsersManagement = () => {
     if (!window.confirm(`Are you sure you want to ${action} this user?`)) return;
 
     try {
-      const { data } = await axios.patch(
-        `http://localhost:4000/api/v1/admin/users/${userId}/suspend`,
-        {},
-        { withCredentials: true }
+      const { data } = await axiosInstance.patch(
+        `/admin/users/${userId}/suspend`,
+        {}
       );
       toast.success(data.message);
       // Update local state
@@ -69,9 +67,8 @@ const UsersManagement = () => {
       return;
 
     try {
-      const { data } = await axios.delete(
-        `http://localhost:4000/api/v1/admin/users/${userId}`,
-        { withCredentials: true }
+      const { data } = await axiosInstance.delete(
+        `/admin/users/${userId}`
       );
       toast.success(data.message);
       // Remove from local state

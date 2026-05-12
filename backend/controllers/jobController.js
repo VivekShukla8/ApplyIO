@@ -1,6 +1,7 @@
 import { catchAsyncErrors } from "../middlewares/catchAsyncError.js";
 import { Job } from "../models/jobSchema.js";
 import ErrorHandler from "../middlewares/error.js";
+import { getCache, setCache, invalidateCache } from "../utils/redisCache.js";
 
 export const getAllJobs = catchAsyncErrors(async (req, res, next) => {
   const {
@@ -12,6 +13,15 @@ export const getAllJobs = catchAsyncErrors(async (req, res, next) => {
     page = 1,
     limit = 12,
   } = req.query;
+
+  // Build a unique cache key from query params
+  const cacheKey = "jobs:" + JSON.stringify(req.query);
+
+  // Check cache FIRST before hitting MongoDB
+  const cached = await getCache(cacheKey);
+  if (cached) {
+    return res.status(200).json({ success: true, ...cached, fromCache: true });
+  }
 
   // Always filter out expired jobs
   const query = { expired: false };
@@ -77,12 +87,14 @@ export const getAllJobs = catchAsyncErrors(async (req, res, next) => {
 
   const totalPages = Math.ceil(totalJobs / limitNum);
 
+  // Store results in cache (5 minute TTL)
+  const responseData = { jobs, totalJobs, totalPages, currentPage: pageNum };
+  await setCache(cacheKey, responseData, 300);
+
   res.status(200).json({
     success: true,
-    jobs,
-    totalJobs,
-    totalPages,
-    currentPage: pageNum,
+    ...responseData,
+    fromCache: false,
   });
 });
 
@@ -161,6 +173,10 @@ export const postJob = catchAsyncErrors(async (req, res, next) => {
     postedBy,
     skills: parsedSkills,
   });
+
+  // Invalidate all job listing caches
+  await invalidateCache("jobs:*");
+
   res.status(200).json({
     success: true,
     message: "Job Posted Successfully!",
@@ -207,6 +223,10 @@ export const updateJob = catchAsyncErrors(async (req, res, next) => {
     runValidators: true,
     useFindAndModify: false,
   });
+
+  // Invalidate all job listing caches
+  await invalidateCache("jobs:*");
+
   res.status(200).json({
     success: true,
     message: "Job Updated!",
@@ -227,6 +247,10 @@ export const deleteJob = catchAsyncErrors(async (req, res, next) => {
     return next(new ErrorHandler("OOPS! Job not found.", 404));
   }
   await job.deleteOne();
+
+  // Invalidate all job listing caches
+  await invalidateCache("jobs:*");
+
   res.status(200).json({
     success: true,
     message: "Job Deleted!",

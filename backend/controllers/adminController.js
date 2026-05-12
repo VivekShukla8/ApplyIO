@@ -3,6 +3,7 @@ import { User } from "../models/userSchema.js";
 import { Job } from "../models/jobSchema.js";
 import { Application } from "../models/applicationSchema.js";
 import ErrorHandler from "../middlewares/error.js";
+import { invalidateCache } from "../utils/redisCache.js";
 
 /**
  * GET /api/v1/admin/users
@@ -96,6 +97,11 @@ export const deleteUser = catchAsyncErrors(async (req, res, next) => {
     User.findByIdAndDelete(id),
   ]);
 
+  // Invalidate job caches since jobs were deleted
+  if (jobIds.length > 0) {
+    await invalidateCache("jobs:*");
+  }
+
   res.status(200).json({
     success: true,
     message: "User and all associated data deleted successfully",
@@ -154,6 +160,9 @@ export const deleteJobAdmin = catchAsyncErrors(async (req, res, next) => {
     Application.deleteMany({ jobId: id }),
     Job.findByIdAndDelete(id),
   ]);
+
+  // Invalidate job caches
+  await invalidateCache("jobs:*");
 
   res.status(200).json({
     success: true,

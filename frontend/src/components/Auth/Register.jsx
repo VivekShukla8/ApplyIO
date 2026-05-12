@@ -8,7 +8,7 @@ import { HiOutlineLockClosed } from "react-icons/hi";
 import { BsPerson } from "react-icons/bs";
 import { RiShieldCheckLine, RiFlashlightLine } from "react-icons/ri";
 import { Link, Navigate } from "react-router-dom";
-import axios from "axios";
+import axiosInstance from "../../utils/axiosInstance";
 import toast from "react-hot-toast";
 import { Context } from "../../main";
 
@@ -67,13 +67,9 @@ const Register = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      const { data } = await axios.post(
-        "http://localhost:4000/api/v1/user/register",
-        { name, phone, email, role, password },
-        {
-          headers: { "Content-Type": "application/json" },
-          withCredentials: true,
-        }
+      const { data } = await axiosInstance.post(
+        "/user/register",
+        { name, phone, email, role, password }
       );
       toast.success(data.message);
       setName("");
@@ -81,6 +77,7 @@ const Register = () => {
       setPassword("");
       setPhone("");
       setRole("");
+      setUser(data.user);
       setIsAuthorized(true);
     } catch (error) {
       toast.error(error.response.data.message);

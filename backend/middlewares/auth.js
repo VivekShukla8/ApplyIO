@@ -4,26 +4,54 @@ import ErrorHandler from "./error.js";
 import jwt from "jsonwebtoken";
 
 export const isAuthenticated = catchAsyncErrors(async (req, res, next) => {
-  const { token } = req.cookies;
-  if (!token) {
-    return next(new ErrorHandler("User Not Authorized", 401));
-  }
-  const decoded = jwt.verify(token, process.env.JWT_SECRET_KEY);
+  const { accessToken } = req.cookies;
 
-  req.user = await User.findById(decoded.id);
-
-  if (!req.user) {
-    return next(new ErrorHandler("User not found", 404));
+  if (!accessToken) {
+    return res.status(401).json({
+      success: false,
+      message: "User Not Authorized",
+      tokenExpired: true,
+    });
   }
 
-  // Check if the user account has been suspended by an admin
-  if (req.user.isSuspended) {
-    return next(
-      new ErrorHandler("Your account has been suspended. Contact support.", 403)
+  try {
+    const decoded = jwt.verify(accessToken, process.env.ACCESS_TOKEN_SECRET);
+
+    const user = await User.findById(decoded.id);
+    if (!user) {
+      return next(new ErrorHandler("User not found", 404));
+    }
+
+    // Check if the user account has been suspended by an admin
+    if (user.isSuspended) {
+      return next(
+        new ErrorHandler("Your account has been suspended. Contact support.", 403)
+      );
+    }
+
+    // Verify the session still exists (supports remote logout)
+    const sessionExists = user.sessions.some(
+      (s) => s.sessionId === decoded.sessionId
     );
-  }
+    if (!sessionExists) {
+      return res.status(401).json({
+        success: false,
+        message: "Session has been terminated. Please login again.",
+        tokenExpired: true,
+      });
+    }
 
-  next();
+    req.user = user;
+    req.sessionId = decoded.sessionId;
+    next();
+  } catch (err) {
+    // Token expired or invalid — tell frontend to try refresh
+    return res.status(401).json({
+      success: false,
+      message: "Token expired",
+      tokenExpired: true,
+    });
+  }
 });
 
 // Role-based authorization middleware

@@ -107,6 +107,9 @@ export const postApplication = catchAsyncErrors(async (req, res, next) => {
     });
 
     // Run AI screening in BACKGROUND after response is sent
+    const io = req.app.get("io");
+    const jobSeekerId = req.user._id.toString();
+
     setImmediate(async () => {
       try {
         console.log(`[AI Screening] Starting for application ${application._id}`);
@@ -121,6 +124,15 @@ export const postApplication = catchAsyncErrors(async (req, res, next) => {
             "aiScreening.screeningError": extraction.error,
           });
           console.log(`[AI Screening] PDF extraction failed: ${extraction.error}`);
+
+          // Notify job seeker about failure
+          io.to(jobSeekerId).emit("notification", {
+            message: `AI screening failed for your application to "${jobDetails.title}". The employer can still review it manually.`,
+            type: "warning",
+            applicationId: application._id,
+            jobTitle: jobDetails.title,
+            timestamp: new Date(),
+          });
           return;
         }
 
@@ -147,6 +159,15 @@ export const postApplication = catchAsyncErrors(async (req, res, next) => {
           console.log(
             `[AI Screening] Complete for ${application._id}: Score ${screeningResult.data.totalScore}`
           );
+
+          // Notify job seeker about successful screening
+          io.to(jobSeekerId).emit("notification", {
+            message: `AI screening complete for your application to "${jobDetails.title}"! Your match score: ${screeningResult.data.totalScore}/100 (${screeningResult.data.grade})`,
+            type: "success",
+            applicationId: application._id,
+            jobTitle: jobDetails.title,
+            timestamp: new Date(),
+          });
         } else {
           // Gemini call failed — save error message
           await Application.findByIdAndUpdate(application._id, {
@@ -154,6 +175,15 @@ export const postApplication = catchAsyncErrors(async (req, res, next) => {
             "aiScreening.screeningError": screeningResult.error,
           });
           console.log(`[AI Screening] Gemini failed: ${screeningResult.error}`);
+
+          // Notify job seeker about failure
+          io.to(jobSeekerId).emit("notification", {
+            message: `AI screening couldn't be completed for your application to "${jobDetails.title}". Don't worry — the employer can still review your application.`,
+            type: "warning",
+            applicationId: application._id,
+            jobTitle: jobDetails.title,
+            timestamp: new Date(),
+          });
         }
       } catch (bgError) {
         console.error("[AI Screening] Background error:", bgError.message);

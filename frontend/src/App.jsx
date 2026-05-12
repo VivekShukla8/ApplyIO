@@ -6,7 +6,7 @@ import Login from "./components/Auth/Login";
 import Register from "./components/Auth/Register";
 import { Toaster } from "react-hot-toast";
 import toast from "react-hot-toast";
-import axios from "axios";
+import axiosInstance from "./utils/axiosInstance";
 import Navbar from "./components/Layout/Navbar";
 import Footer from "./components/Layout/Footer";
 import Home from "./components/Home/Home";
@@ -17,6 +17,7 @@ import MyApplications from "./components/Application/MyApplications";
 import PostJob from "./components/Job/PostJob";
 import NotFound from "./components/NotFound/NotFound";
 import MyJobs from "./components/Job/MyJobs";
+import Profile from "./components/Profile/Profile";
 import useSocket from "./hooks/useSocket";
 
 // Admin components
@@ -33,12 +34,7 @@ const App = () => {
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const response = await axios.get(
-          `${import.meta.env.VITE_API_URL}/user/getuser`,
-          {
-            withCredentials: true,
-          }
-        );
+        const response = await axiosInstance.get("/user/getuser");
         setUser(response.data.user);
         setIsAuthorized(true);
       } catch (error) {
@@ -47,6 +43,18 @@ const App = () => {
     };
     fetchUser();
   }, []);
+
+  // Listen for forced logout from Axios interceptor
+  useEffect(() => {
+    const handleForcedLogout = () => {
+      setUser({});
+      setIsAuthorized(false);
+      toast.error("Session expired. Please login again.");
+    };
+
+    window.addEventListener("auth:logout", handleForcedLogout);
+    return () => window.removeEventListener("auth:logout", handleForcedLogout);
+  }, [setUser, setIsAuthorized]);
 
   // Connect socket when user is logged in
   const socketRef = useSocket(user && user._id ? user._id : null);
@@ -100,6 +108,7 @@ const App = () => {
           <Route path="/applications/me" element={<MyApplications />} />
           <Route path="/job/post" element={<PostJob />} />
           <Route path="/job/me" element={<MyJobs />} />
+          <Route path="/profile" element={<Profile />} />
 
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminLayout />}>
@@ -112,7 +121,34 @@ const App = () => {
         </Routes>
         {/* Hide footer on admin pages */}
         {!isAdmin && <Footer />}
-        <Toaster />
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            duration: 4000,
+            style: {
+              fontSize: "14px",
+              fontWeight: 500,
+              borderRadius: "10px",
+              padding: "12px 18px",
+              maxWidth: "480px",
+            },
+            error: {
+              duration: 6000,
+              style: {
+                background: "#fef2f2",
+                color: "#dc2626",
+                border: "1px solid #fecaca",
+              },
+            },
+            success: {
+              style: {
+                background: "#f0fdf4",
+                color: "#16a34a",
+                border: "1px solid #bbf7d0",
+              },
+            },
+          }}
+        />
       </BrowserRouter>
     </>
   );

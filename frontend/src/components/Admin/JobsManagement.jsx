@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import axiosInstance from "../../utils/axiosInstance";
 import toast from "react-hot-toast";
 
 const JobsManagement = () => {
@@ -18,9 +18,8 @@ const JobsManagement = () => {
       params.append("limit", 15);
       if (expiredFilter !== "") params.append("expired", expiredFilter);
 
-      const { data } = await axios.get(
-        `http://localhost:4000/api/v1/admin/jobs?${params.toString()}`,
-        { withCredentials: true }
+      const { data } = await axiosInstance.get(
+        `/admin/jobs?${params.toString()}`
       );
       setJobs(data.jobs);
       setTotalJobs(data.totalJobs);
@@ -46,9 +45,8 @@ const JobsManagement = () => {
       return;
 
     try {
-      const { data } = await axios.delete(
-        `http://localhost:4000/api/v1/admin/jobs/${jobId}`,
-        { withCredentials: true }
+      const { data } = await axiosInstance.delete(
+        `/admin/jobs/${jobId}`
       );
       toast.success(data.message);
       setJobs((prev) => prev.filter((j) => j._id !== jobId));
