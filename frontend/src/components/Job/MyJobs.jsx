@@ -135,9 +135,9 @@ const MyJobs = () => {
   const getInitial = (name) => (name ? name[0].toUpperCase() : "?");
 
   const formatSalary = (job) => {
-    if (job.fixedSalary) return `₹${Number(job.fixedSalary).toLocaleString("en-IN")}`;
+    if (job.fixedSalary) return `₹ ${Number(job.fixedSalary).toLocaleString("en-IN")}`;
     if (job.salaryFrom && job.salaryTo)
-      return `₹${Number(job.salaryFrom).toLocaleString("en-IN")} - ₹${Number(job.salaryTo).toLocaleString("en-IN")}`;
+      return `₹ ${Number(job.salaryFrom).toLocaleString("en-IN")} - ₹ ${Number(job.salaryTo).toLocaleString("en-IN")}`;
     return "Not specified";
   };
 

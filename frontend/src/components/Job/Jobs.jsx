@@ -127,9 +127,9 @@ const Jobs = () => {
   ).length;
 
   const formatSalary = (job) => {
-    if (job.fixedSalary) return `₹${job.fixedSalary.toLocaleString()}`;
+    if (job.fixedSalary) return `₹ ${job.fixedSalary.toLocaleString()}`;
     if (job.salaryFrom && job.salaryTo)
-      return `₹${job.salaryFrom.toLocaleString()} – ₹${job.salaryTo.toLocaleString()}`;
+      return `₹ ${job.salaryFrom.toLocaleString()} – ₹ ${job.salaryTo.toLocaleString()}`;
     return null;
   };
 
