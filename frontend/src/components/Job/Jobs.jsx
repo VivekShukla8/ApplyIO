@@ -4,6 +4,32 @@ import { Link, Navigate } from "react-router-dom";
 import { Context } from "../../main";
 import { useDebounce } from "../../hooks/useDebounce";
 import Pagination from "./Pagination";
+import {
+  FiFilter,
+  FiMapPin,
+  FiDollarSign,
+  FiChevronDown,
+  FiChevronUp,
+  FiBriefcase,
+} from "react-icons/fi";
+
+/* Category icon + color mapping */
+const CATEGORY_META = {
+  "Data Analyst": { icon: "📊", color: "#4361ee" },
+  "Data Science": { icon: "🧪", color: "#7c3aed" },
+  "Frontend Web Development": { icon: "⟨/⟩", color: "#06b6d4" },
+  "Full Stack Development": { icon: "⚡", color: "#f59e0b" },
+  "Mobile App Development": { icon: "📱", color: "#ef4444" },
+  "Backend Development": { icon: "🖥️", color: "#10b981" },
+  "MERN STACK Development": { icon: "🔷", color: "#3b82f6" },
+  "Account and Finance": { icon: "💰", color: "#ec4899" },
+  "Artificial Intelligence": { icon: "🤖", color: "#8b5cf6" },
+  "Graphic Design": { icon: "🎨", color: "#f97316" },
+  "Machine Learning": { icon: "🧠", color: "#14b8a6" },
+  "Video Animation": { icon: "🎬", color: "#6366f1" },
+};
+
+const DEFAULT_META = { icon: "💼", color: "#64748b" };
 
 const Jobs = () => {
   const [jobs, setJobs] = useState([]);
@@ -20,6 +46,7 @@ const Jobs = () => {
   const [salaryMin, setSalaryMin] = useState("");
   const [salaryMax, setSalaryMax] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
 
   // Resizable sidebar
   const [sidebarWidth, setSidebarWidth] = useState(260);
@@ -151,6 +178,10 @@ const Jobs = () => {
     };
   }, [handleMouseMove, handleMouseUp]);
 
+  const visibleCategories = showAllCategories
+    ? categories
+    : categories.slice(0, 5);
+
   return (
     <div className="jb-page">
       {/* Mobile filter toggle */}
@@ -179,67 +210,106 @@ const Jobs = () => {
         ref={sidebarRef}
         style={{ width: sidebarWidth, minWidth: sidebarWidth }}
       >
-        <div className="jb-sidebar-header">
-          <h3>Filters</h3>
-          {activeFilterCount > 0 && (
-            <button className="jb-clear-link" onClick={handleClearAll}>
-              Reset all
-            </button>
-          )}
-        </div>
-
-        {/* Category */}
-        <div className="jb-filter-group">
-          <label className="jb-filter-label">Category</label>
-          <div className="jb-chip-list">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                className={`jb-chip ${category === cat ? "active" : ""}`}
-                onClick={() => setCategory(category === cat ? "" : cat)}
-              >
-                {cat}
+        <div className="jb-sidebar-inner">
+          {/* Header */}
+          <div className="jb-sidebar-header">
+            <div className="jb-sidebar-title">
+              <FiFilter className="jb-filter-title-icon" />
+              <h3>Filters</h3>
+            </div>
+            {activeFilterCount > 0 && (
+              <button className="jb-clear-link" onClick={handleClearAll}>
+                Reset
               </button>
-            ))}
+            )}
           </div>
-        </div>
 
-        {/* Location */}
-        <div className="jb-filter-group">
-          <label className="jb-filter-label">Location</label>
-          <select
-            className="jb-select"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-          >
-            <option value="">Any location</option>
-            {locations.map((loc) => (
-              <option key={loc} value={loc}>
-                {loc}
-              </option>
-            ))}
-          </select>
-        </div>
+          {/* Category */}
+          <div className="jb-filter-group">
+            <label className="jb-filter-label">
+              <FiBriefcase className="jb-label-icon" style={{ color: "#f59e0b" }} />
+              CATEGORY
+            </label>
+            <div className="jb-chip-list">
+              {visibleCategories.map((cat) => {
+                const meta = CATEGORY_META[cat] || DEFAULT_META;
+                return (
+                  <button
+                    key={cat}
+                    className={`jb-chip ${category === cat ? "active" : ""}`}
+                    onClick={() => setCategory(category === cat ? "" : cat)}
+                    style={
+                      category === cat
+                        ? { borderColor: meta.color, background: `${meta.color}12`, color: meta.color }
+                        : {}
+                    }
+                  >
+                    <span className="jb-chip-icon">{meta.icon}</span>
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+            {categories.length > 5 && (
+              <button
+                className="jb-show-more"
+                onClick={() => setShowAllCategories(!showAllCategories)}
+              >
+                {showAllCategories ? (
+                  <>Show less <FiChevronUp /></>
+                ) : (
+                  <>Show more <FiChevronDown /></>
+                )}
+              </button>
+            )}
+          </div>
 
-        {/* Salary */}
-        <div className="jb-filter-group">
-          <label className="jb-filter-label">Salary Range</label>
-          <div className="jb-salary-row">
-            <input
-              type="number"
-              placeholder="Min"
-              value={salaryMin}
-              onChange={(e) => setSalaryMin(e.target.value)}
-              className="jb-salary-input"
-            />
-            <span className="jb-salary-dash">–</span>
-            <input
-              type="number"
-              placeholder="Max"
-              value={salaryMax}
-              onChange={(e) => setSalaryMax(e.target.value)}
-              className="jb-salary-input"
-            />
+          {/* Location */}
+          <div className="jb-filter-group">
+            <label className="jb-filter-label">
+              <FiMapPin className="jb-label-icon" style={{ color: "#ef4444" }} />
+              LOCATION
+            </label>
+            <div className="jb-select-wrap">
+              <select
+                className="jb-select"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+              >
+                <option value="">Any location</option>
+                {locations.map((loc) => (
+                  <option key={loc} value={loc}>
+                    {loc}
+                  </option>
+                ))}
+              </select>
+              <FiChevronDown className="jb-select-arrow" />
+            </div>
+          </div>
+
+          {/* Salary */}
+          <div className="jb-filter-group">
+            <label className="jb-filter-label">
+              <FiDollarSign className="jb-label-icon" style={{ color: "#10b981" }} />
+              SALARY RANGE
+            </label>
+            <div className="jb-salary-row">
+              <input
+                type="number"
+                placeholder="Min"
+                value={salaryMin}
+                onChange={(e) => setSalaryMin(e.target.value)}
+                className="jb-salary-input"
+              />
+              <span className="jb-salary-dash">—</span>
+              <input
+                type="number"
+                placeholder="Max"
+                value={salaryMax}
+                onChange={(e) => setSalaryMax(e.target.value)}
+                className="jb-salary-input"
+              />
+            </div>
           </div>
         </div>
       </aside>
